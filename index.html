@@ -25,6 +25,7 @@
     --accent-soft: rgba(79, 124, 255, .12);
     --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 6px 18px rgba(16, 24, 40, .07);
     --danger: #e5484d;
+    --icon-bg: #ffffff;
   }
   [data-theme="dark"] {
     --bg: #111319;
@@ -37,6 +38,7 @@
     --accent-soft: rgba(107, 150, 255, .16);
     --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .35);
     --danger: #ff6369;
+    --icon-bg: #eef1f7;
   }
 
   * { box-sizing: border-box; }
@@ -164,7 +166,26 @@
     gap: 10px;
     margin-bottom: 13px;
     min-height: 26px;
+    cursor: grab;
+    border-radius: 8px;
+    transition: opacity .15s;
   }
+  .cat-head:active { cursor: grabbing; }
+  .cat-head .cat-tools { cursor: default; }
+  .cat-head .grip {
+    color: var(--text-dim);
+    opacity: .35;
+    font-size: 13px;
+    letter-spacing: -2px;
+    transition: opacity .15s, color .15s;
+    user-select: none;
+  }
+  .cat:hover .grip { opacity: .8; }
+  /* 拖动中的分类：整体淡出，留出落点 */
+  .cat.dragging { opacity: .4; }
+  .cat.dragging .cat-head { cursor: grabbing; }
+  /* 搜索过滤时禁止拖动 */
+  #app.dragging-off .cat-head { cursor: default; }
   .cat-head h2 {
     margin: 0;
     font-size: 14.5px;
@@ -238,7 +259,7 @@
     transform: none;
   }
 
-  /* 纯文字图标 */
+  /* 图标：先显示首字母底色块，站点图标加载成功后覆盖上去 */
   .icon {
     width: 36px; height: 36px;
     flex: 0 0 36px;
@@ -249,7 +270,21 @@
     font-weight: 600;
     user-select: none;
     line-height: 1;
+    position: relative;
+    overflow: hidden;
   }
+  .icon img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 7px;
+    object-fit: contain;
+    background: var(--icon-bg);
+    opacity: 0;
+    transition: opacity .18s ease;
+  }
+  .icon img.ok { opacity: 1; }
 
   .meta { min-width: 0; flex: 1; }
   .name {
@@ -377,6 +412,80 @@
     border-color: var(--accent);
     box-shadow: 0 0 0 3px var(--accent-soft);
   }
+  /* ---------- 分类选择器（自绘，替代浏览器 datalist） ---------- */
+  .picker { position: relative; }
+  .picker input { padding-right: 34px; }
+  .picker-toggle {
+    position: absolute;
+    right: 4px; top: 50%;
+    transform: translateY(-50%);
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--text-dim);
+    font-size: 10px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background .15s, color .15s, transform .15s;
+  }
+  .picker-toggle:hover { background: var(--surface-2); color: var(--text); }
+  .picker.open .picker-toggle { color: var(--accent); transform: translateY(-50%) rotate(180deg); }
+
+  .picker-list {
+    position: absolute;
+    z-index: 10;
+    left: 0; right: 0;
+    top: calc(100% + 6px);
+    margin: 0;
+    padding: 5px;
+    list-style: none;
+    max-height: min(214px, 45vh);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    box-shadow: var(--shadow);
+    animation: pop .13s cubic-bezier(.2, .9, .3, 1.2);
+  }
+  .picker-list[hidden] { display: none; }
+  /* 下方空间不足时向上展开 */
+  .picker-list.drop-up { top: auto; bottom: calc(100% + 6px); }
+  .picker-item {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 9px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .picker-item .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; }
+  .picker-item .txt {
+    flex: 1; min-width: 0;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .picker-item .cnt {
+    font-size: 11px;
+    color: var(--text-dim);
+    font-variant-numeric: tabular-nums;
+  }
+  .picker-item.active { background: var(--accent-soft); }
+  .picker-item.active .txt { color: var(--accent); font-weight: 500; }
+  .picker-item mark { background: transparent; color: var(--accent); font-weight: 600; }
+  .picker-item.checked .cnt { color: var(--accent); }
+  .picker-item.checked .cnt::after { content: " ✓"; }
+  .picker-create .txt { color: var(--accent); font-weight: 500; }
+  .picker-empty {
+    padding: 10px 9px;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    text-align: center;
+  }
+
   .modal-actions {
     display: flex;
     justify-content: flex-end;
@@ -440,11 +549,16 @@
         <span>网址</span>
         <input id="fUrl" type="text" placeholder="例如：github.com" autocomplete="off">
       </label>
-      <label class="row" id="rowCat">
+      <div class="row" id="rowCat">
         <span>分类</span>
-        <input id="fCat" type="text" list="catOptions" placeholder="选择或输入新分类" autocomplete="off">
-      </label>
-      <datalist id="catOptions"></datalist>
+        <div class="picker" id="catPicker">
+          <input id="fCat" type="text" placeholder="选择或输入新分类" autocomplete="off"
+                 role="combobox" aria-autocomplete="list" aria-expanded="false"
+                 aria-haspopup="listbox" aria-controls="catList">
+          <button type="button" class="picker-toggle" id="catToggle" aria-label="展开分类列表" tabindex="-1">▼</button>
+          <ul class="picker-list" id="catList" role="listbox" aria-label="分类列表" hidden></ul>
+        </div>
+      </div>
       <div class="modal-actions">
         <button type="button" class="btn" id="cancelBtn">取消</button>
         <button type="submit" class="btn primary">保存</button>
@@ -474,7 +588,9 @@
     return PALETTE[h % PALETTE.length];
   }
 
-  /* ==================== 默认数据（来自 网址大全-2026-10-23.json） ==================== */
+  /* ==================== 默认数据 ====================
+     排版与「导出」生成的 JSON 完全一致：一条网址一行，方便手工增删改。
+  ==================================================== */
   function defaultData() {
     return {
       categories: [
@@ -482,22 +598,56 @@
           id: "74tke0whpsk",
           name: "ECNU",
           links: [
-            { id: "wqxslghkqzt", name: "教育教学管理",   url: "https://byyt.ecnu.edu.cn/home/#/home" },
-            { id: "tl9sgbyxdua", name: "学校官网",       url: "https://www.ecnu.edu.cn/" },
-            { id: "y05reiplxr2", name: "朝星",           url: "https://i.chaoxing.com/base" },
-            { id: "bf7lr0vixki", name: "公共数据库",     url: "https://portal2023.ecnu.edu.cn/portal/home" },
-            { id: "cuvz3chxpbt", name: "学院官网",       url: "https://ieeic.ecnu.edu.cn/main.htm" },
-            { id: "88yru25qvh6", name: "大夏学堂",       url: "https://elearning.ecnu.edu.cn/" },
-            { id: "77loqnnpfqj", name: "OJ",             url: "http://222.204.238.140/" },
-            { id: "6sord831m8h", name: "courses",        url: "https://courses.ecnu.edu.cn" },
-            { id: "3t922rjw695", name: "NewOJ",          url: "http://222.204.238.37" }
+            { id: "wqxslghkqzt", name: "教育教学管理",         url: "https://byyt.ecnu.edu.cn/home/#/home" },
+            { id: "tl9sgbyxdua", name: "学校官网",             url: "https://www.ecnu.edu.cn/" },
+            { id: "y05reiplxr2", name: "朝星",                 url: "https://i.chaoxing.com/base" },
+            { id: "88yru25qvh6", name: "大夏学堂",             url: "https://elearning.ecnu.edu.cn/" },
+            { id: "bf7lr0vixki", name: "公共数据库",           url: "https://portal2023.ecnu.edu.cn/portal/home" },
+            { id: "cuvz3chxpbt", name: "学院官网",             url: "https://ieeic.ecnu.edu.cn/main.htm" },
+            { id: "6sord831m8h", name: "courses",              url: "https://courses.ecnu.edu.cn" },
+            { id: "3t922rjw695", name: "NewOJ",                url: "http://222.204.238.37" },
+            { id: "zoeu911356r", name: "学校AI用量看板",       url: "https://aiconsole.ecnu.edu.cn/#/usage-dashboard" }
           ]
         },
         {
           id: "6d392vd380w",
           name: "收藏夹",
           links: [
-            { id: "f39rxjo380w", name: "3Blue1Brown",    url: "https://www.3blue1brown.com/?topic=linear-algebra" }
+            { id: "f39rxjo380w", name: "3Blue1Brown",          url: "https://www.3blue1brown.com/?topic=linear-algebra" },
+            { id: "0mqua4s7vkm", name: "Allen's Blog",         url: "https://blog.allenspace.de" },
+            { id: "cy6gshh87pm", name: "Hzy Blog",             url: "https://haiziyao.github.io" }
+          ]
+        },
+        {
+          id: "r368x2dzn70",
+          name: "工具",
+          links: [
+            { id: "ul488slzn70", name: "GeoGebra",             url: "https://www.geogebra.org/classic?lang=zh_CN" },
+            { id: "gl478m0084y", name: "DeepL",                url: "https://www.deepl.com/zh/translator" },
+            { id: "1597qre1txi", name: "Forms",                url: "https://forms.cloud.microsoft" },
+            { id: "f50csiy2cgb", name: "Gitee",                url: "https://gitee.com/zcat233" },
+            { id: "8140z8vrwjp", name: "图片压缩",             url: "https://docsmall.com/image-compress" },
+            { id: "4b4nqxyn8h8", name: "特殊字体",             url: "https://beizhedenglong.github.io/weird-fonts" },
+            { id: "u68e2a12bnz", name: "Carbon",               url: "https://carbon.now.sh/" },
+            { id: "w7br1nk3j5u", name: "色彩搭配",             url: "https://www.canva.cn/colors/color-wheel/" },
+            { id: "bboug52qck9", name: "网易云外链",           url: "https://www.rainlain.com/index.php/2025/08/12/4060/" },
+            { id: "gt3jn92525u", name: "AREALME",              url: "https://www.arealme.com/reaction-test/cn/" },
+            { id: "3qkatgrm9lt", name: "Bing Wallpaper",       url: "https://bing.wdbyte.com/" },
+            { id: "aytr0orgoqy", name: "3D Model",             url: "https://www.cgtrader.com/3d-models/architectural?free=1" },
+            { id: "ip2nfp2tvf4", name: "New API",              url: "https://ai.sadidc.com/console/topup" },
+            { id: "nhyfkj12bnz", name: "图标大全",             url: "https://www.iconfont.cn/" },
+            { id: "j777mp2tvf4", name: "高德地图",             url: "https://ditu.amap.com/ssr/search" }
+          ]
+        },
+        {
+          id: "lqhxfgk4ugz",
+          name: "Scratch",
+          links: [
+            { id: "hkizwt04ugz", name: "TurboWarp Packager",   url: "https://packager.turbowarp.org" },
+            { id: "qitx53858yz", name: "TruboWarp Unpackager", url: "https://turbowarp.github.io/unpackager/" },
+            { id: "31j94hx5lbx", name: "Scratch",              url: "https://scratch.mit.edu" },
+            { id: "5vjw0ss5uph", name: "40code",               url: "https://40code.com/#" },
+            { id: "4y0gp5p6eb7", name: "慧编程",               url: "https://mblock.makeblock.com/user#type=collect&collectProjects" }
           ]
         }
       ]
@@ -553,7 +703,9 @@
   const rowName = $('rowName');
   const rowUrl = $('rowUrl');
   const rowCat = $('rowCat');
-  const catOptions = $('catOptions');
+  const catPicker = $('catPicker');
+  const catListEl = $('catList');
+  const catToggle = $('catToggle');
   const themeBtn = $('themeBtn');
 
   let modalMode = 'add';     // add | edit | rename
@@ -584,8 +736,11 @@
 
       const head = document.createElement('div');
       head.className = 'cat-head';
+      head.draggable = true;
+      head.title = '拖动标题可调整分类顺序';
       head.innerHTML =
-        '<h2>' + esc(cat.name) + '<span class="count">' + cat.links.length + '</span></h2>' +
+        '<h2><span class="grip" aria-hidden="true">⣿</span>' + esc(cat.name) +
+          '<span class="count">' + cat.links.length + '</span></h2>' +
         '<div class="cat-tools">' +
           '<button class="icon-btn" data-action="add-link" data-cat="' + cat.id + '" title="在此分类添加网址">＋</button>' +
           '<button class="icon-btn" data-action="rename-cat" data-cat="' + cat.id + '" title="重命名分类">✎</button>' +
@@ -617,13 +772,77 @@
 
     statEl.textContent = '共 ' + data.categories.length + ' 个分类 · ' +
       totalCount + ' 个网址';
-    updateCatOptions();
+    app.classList.toggle('dragging-off', !!q);
+    if (isPickerOpen()) renderPicker();
   }
 
-  /* 卡片：纯文字，无任何图片 */
-  function buildCard(link, cat) {
+  /* ==================== 站点图标 ====================
+     依次尝试站点自己的几个常见图标路径，全部失败则回退首字母色块。
+     刻意不走第三方图标服务：favicon.im 之类在拿不到图标时会返回灰色占位图（HTTP 200），
+     无法与真图标区分；Google / DuckDuckGo 的服务在国内不可达。
+     https 页面不能加载 http 图片（混合内容），这类站点直接回退首字母。 */
+  const ICON_OK = new Set();        // 已成功加载过的地址，重渲染时避免再次淡入
+
+  function iconSources(url) {
+    const host = hostOf(url);
+    if (!host) return [];
+
+    let origin = '';
+    try { origin = new URL(url).origin; } catch (e) { origin = ''; }
+    if (!origin) return [];
+
+    // 混合内容：https 页面只能加载 https 图
+    if (location.protocol === 'https:' && !origin.startsWith('https:')) return [];
+
+    return [
+      origin + '/favicon.ico',
+      origin + '/favicon.png',
+      origin + '/apple-touch-icon.png'
+    ];
+  }
+
+  function buildIcon(link) {
     const host = hostOf(link.url);
     const color = colorFor(link.name || host);
+
+    const wrap = document.createElement('div');
+    wrap.className = 'icon';
+    wrap.style.background = color + '1f';
+    wrap.style.color = color;
+    wrap.textContent = firstChar(link.name);      // 兜底：首字母
+
+    const srcs = iconSources(link.url);
+    if (!srcs.length) return wrap;
+
+    const img = document.createElement('img');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    img.referrerPolicy = 'no-referrer';
+
+    let step = 0;
+    const next = () => {
+      step++;
+      if (step < srcs.length) img.src = srcs[step];
+      else if (img.parentNode) img.remove();      // 全部失败 → 露出首字母
+    };
+
+    img.addEventListener('error', next);
+    img.addEventListener('load', () => {
+      if (img.naturalWidth <= 1) { next(); return; }   // 有些服务失败时返回 1x1 占位图
+      ICON_OK.add(img.currentSrc || img.src);
+      img.classList.add('ok');
+    });
+
+    img.src = srcs[0];
+    if (ICON_OK.has(img.src)) img.classList.add('ok');
+    wrap.appendChild(img);
+    return wrap;
+  }
+
+  /* 卡片 */
+  function buildCard(link, cat) {
+    const host = hostOf(link.url);
     const a = document.createElement('a');
     a.className = 'card';
     a.href = link.url;
@@ -635,9 +854,6 @@
     a.dataset.cat = cat.id;
 
     a.innerHTML =
-      '<div class="icon" style="background:' + color + '1f;color:' + color + '">' +
-        esc(firstChar(link.name)) +
-      '</div>' +
       '<div class="meta">' +
         '<div class="name">' + esc(link.name) + '</div>' +
         '<div class="url">' + esc(host || link.url) + '</div>' +
@@ -647,25 +863,201 @@
         '<button class="icon-btn danger" data-action="del-link" data-cat="' + cat.id + '" data-link="' + link.id + '" title="删除">✕</button>' +
       '</div>';
 
+    a.insertBefore(buildIcon(link), a.firstChild);
     return a;
   }
 
-  function updateCatOptions() {
-    catOptions.innerHTML = data.categories
-      .map(c => '<option value="' + esc(c.name) + '"></option>')
-      .join('');
+  /* ==================== 分类选择器（自绘列表，替代浏览器 datalist） ==================== */
+  let pickerItems = [];      // [{ type:'cat'|'create', name, count }]
+  let pickerActive = -1;     // 键盘高亮项下标
+  let pickerVisible = false;
+  let pickerQuery = '';      // 过滤词：只有用户真的输入才过滤，打开时为空
+
+  function isPickerOpen() { return pickerVisible; }
+
+  // 按显示宽度算，让中文名也能对齐
+  function textWidth(s) {
+    let n = 0;
+    for (const ch of String(s)) n += ch.codePointAt(0) > 0x2e80 ? 2 : 1;
+    return n;
+  }
+  function markMatch(text, q) {
+    const kw = q.trim().toLowerCase();
+    if (!kw) return esc(text);
+    const i = text.toLowerCase().indexOf(kw);
+    if (i < 0) return esc(text);
+    return esc(text.slice(0, i)) +
+      '<mark>' + esc(text.slice(i, i + kw.length)) + '</mark>' +
+      esc(text.slice(i + kw.length));
+  }
+  function currentCategory() {
+    const name = fCat.value.trim();
+    return data.categories.find(c => c.name === name) || null;
+  }
+  function buildPickerItems() {
+    const typed = pickerQuery;
+    const kw = typed.toLowerCase();
+    const items = data.categories
+      .filter(c => !kw || c.name.toLowerCase().includes(kw))
+      .map(c => ({ type: 'cat', name: c.name, count: c.links.length }));
+    if (typed && !data.categories.some(c => c.name === typed)) {
+      items.push({ type: 'create', name: typed });
+    }
+    return items;
+  }
+  function renderPicker() {
+    pickerItems = buildPickerItems();
+    if (pickerActive > pickerItems.length - 1) pickerActive = pickerItems.length - 1;
+    if (!pickerItems.length) {
+      catListEl.innerHTML = '<li class="picker-empty">还没有分类，直接输入名称即可新建</li>';
+      pickerActive = -1;
+      syncActiveDescendant();
+      return;
+    }
+    const cur = currentCategory();
+    catListEl.innerHTML = pickerItems.map((it, i) => {
+      const active = i === pickerActive ? ' active' : '';
+      if (it.type === 'create') {
+        return '<li class="picker-item picker-create' + active + '" role="option" id="cat-opt-' + i +
+          '" aria-selected="false" data-i="' + i + '">' +
+          '<span class="txt">＋ 新建分类「' + esc(it.name) + '」</span></li>';
+      }
+      const chosen = !!(cur && cur.name === it.name);
+      return '<li class="picker-item' + active + (chosen ? ' checked' : '') + '" role="option" id="cat-opt-' + i +
+        '" aria-selected="' + (chosen ? 'true' : 'false') + '" data-i="' + i + '">' +
+        '<span class="dot" style="background:' + colorFor(it.name) + '"></span>' +
+        '<span class="txt">' + markMatch(it.name, pickerQuery) + '</span>' +
+        '<span class="cnt">' + it.count + '</span></li>';
+    }).join('');
+    syncActiveDescendant();
+  }
+  function syncActiveDescendant() {
+    if (pickerActive >= 0 && pickerItems[pickerActive]) {
+      fCat.setAttribute('aria-activedescendant', 'cat-opt-' + pickerActive);
+    } else {
+      fCat.removeAttribute('aria-activedescendant');
+    }
+  }
+  function openPicker() {
+    if (pickerVisible) return;
+    pickerVisible = true;
+    pickerQuery = '';
+    pickerItems = buildPickerItems();
+    const cur = currentCategory();
+    const idx = cur ? pickerItems.findIndex(it => it.type === 'cat' && it.name === cur.name) : -1;
+    pickerActive = idx >= 0 ? idx : (pickerItems.length ? 0 : -1);
+    catListEl.hidden = false;
+    catPicker.classList.add('open');
+    fCat.setAttribute('aria-expanded', 'true');
+    // 下方空间不足时改为向上展开，避免超出可视区域
+    const rect = fCat.getBoundingClientRect();
+    const below = window.innerHeight - rect.bottom;
+    catListEl.classList.toggle('drop-up', below < 190 && rect.top > below);
+    renderPicker();
+  }
+  function closePicker() {
+    if (!pickerVisible) return;
+    pickerVisible = false;
+    pickerActive = -1;
+    pickerQuery = '';
+    catListEl.hidden = true;
+    catPicker.classList.remove('open');
+    fCat.setAttribute('aria-expanded', 'false');
+    fCat.removeAttribute('aria-activedescendant');
+  }
+  function movePicker(delta) {
+    if (!pickerVisible) { openPicker(); return; }
+    if (!pickerItems.length) return;
+    pickerActive = (pickerActive + delta + pickerItems.length) % pickerItems.length;
+    renderPicker();
+    const el = catListEl.children[pickerActive];
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: 'nearest' });
+  }
+  function choosePicker(index) {
+    const it = pickerItems[index];
+    if (!it) return;
+    fCat.value = it.name;
+    closePicker();
   }
 
+  fCat.addEventListener('focus', openPicker);
+  fCat.addEventListener('click', () => { if (!pickerVisible) openPicker(); });
+  fCat.addEventListener('input', () => {
+    if (!pickerVisible) openPicker();          // openPicker 会清空过滤词
+    pickerQuery = fCat.value.trim();           // 真实输入才过滤
+    pickerActive = 0;
+    renderPicker();
+  });
+  fCat.addEventListener('keydown', (e) => {
+    // 中文输入法正在选词时，Enter / 方向键交给输入法处理
+    if (e.isComposing || e.keyCode === 229) return;
+    if (e.key === 'ArrowDown') { e.preventDefault(); movePicker(1); return; }
+    if (e.key === 'ArrowUp') { e.preventDefault(); movePicker(-1); return; }
+    if (e.key === 'Enter') {
+      if (pickerVisible && pickerItems[pickerActive]) {
+        e.preventDefault();
+        choosePicker(pickerActive);
+      }
+      return;
+    }
+    if (e.key === 'Escape') {
+      if (pickerVisible) { e.preventDefault(); e.stopPropagation(); closePicker(); }
+      return;
+    }
+    if (e.key === 'Tab') closePicker();
+  });
+  catToggle.addEventListener('mousedown', (e) => e.preventDefault());
+  catToggle.addEventListener('click', () => {
+    if (pickerVisible) closePicker();
+    else { openPicker(); fCat.focus(); }
+  });
+  catListEl.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.picker-item')) e.preventDefault();  // 保持输入框焦点
+  });
+  catListEl.addEventListener('click', (e) => {
+    const li = e.target.closest('.picker-item');
+    if (!li) return;
+    const i = Number(li.dataset.i);
+    if (!Number.isNaN(i)) choosePicker(i);
+  });
+  document.addEventListener('mousedown', (e) => {
+    if (pickerVisible && !catPicker.contains(e.target)) closePicker();
+  });
+
   /* ==================== 拖动排序 ==================== */
-  let dragState = null;        // { linkId, fromCatId }
+  // 两种拖拽：拖卡片 = 排序或换分类；拖分类标题 = 调整分类先后顺序
+  let dragState = null;        // { kind:'link', linkId, fromCatId } | { kind:'cat', catId }
   let justDragged = false;
+  let dropHappened = false;    // 只有真正松手落在有效区域才提交；按 Esc 取消则还原
+
+  function dragEnabled() { return !searchQuery.trim(); }   // 搜索过滤时禁用拖动
 
   app.addEventListener('dragstart', (e) => {
+    if (!dragEnabled()) { e.preventDefault(); return; }
+
+    const head = e.target.closest('.cat-head');
+    if (head) {
+      // 拖分类：点在工具按钮上时不启动
+      if (e.target.closest('.cat-tools')) { e.preventDefault(); return; }
+      const section = head.closest('.cat');
+      if (!section) return;
+      dragState = { kind: 'cat', catId: section.dataset.cat };
+      justDragged = false;
+      dropHappened = false;
+      section.classList.add('dragging');
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', 'cat:' + section.dataset.cat); } catch (err) {}
+      }
+      return;
+    }
+
     const card = e.target.closest('.card');
     if (!card) return;
 
-    dragState = { linkId: card.dataset.link, fromCatId: card.dataset.cat };
+    dragState = { kind: 'link', linkId: card.dataset.link, fromCatId: card.dataset.cat };
     justDragged = false;
+    dropHappened = false;
 
     card.classList.add('dragging');
     if (e.dataTransfer) {
@@ -678,7 +1070,32 @@
   app.addEventListener('dragover', (e) => {
     if (!dragState) return;
 
-    const grid = e.target.closest('.grid');
+    /* ---- 拖动分类 ---- */
+    if (dragState.kind === 'cat') {
+      const over = e.target.closest('.cat');
+      const dragging = app.querySelector('.cat.dragging');
+      if (!over || !dragging) return;
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      if (over === dragging) return;
+
+      // 指针在目标分类上半部 → 插到它前面；下半部 → 插到它后面
+      const rect = over.getBoundingClientRect();
+      const after = e.clientY > rect.top + rect.height / 2;
+      if (after) {
+        if (over.nextElementSibling === dragging) return;
+        app.insertBefore(dragging, over.nextElementSibling);
+      } else {
+        if (over.previousElementSibling === dragging) return;
+        app.insertBefore(dragging, over);
+      }
+      return;
+    }
+
+    /* ---- 拖动网址卡片（可跨分类） ---- */
+    const section = e.target.closest('.cat');
+    if (!section) return;
+    const grid = section.querySelector('.grid');
     if (!grid) return;
 
     e.preventDefault();
@@ -688,8 +1105,9 @@
     if (!dragging) return;
 
     const card = e.target.closest('.card');
+    if (card === dragging) return;               // 悬停在自己身上，不做处理
 
-    if (card && card !== dragging) {
+    if (card) {
       // 鼠标在卡片左半 → 插到前面；右半 → 插到后面
       const rect = card.getBoundingClientRect();
       const after = e.clientX > rect.left + rect.width / 2;
@@ -697,13 +1115,13 @@
       if (after) {
         const next = card.nextElementSibling;
         if (next === dragging) return;              // 已经在目标位置
-        if (grid.contains(card)) grid.insertBefore(dragging, next);
+        grid.insertBefore(dragging, next);
       } else {
         if (card.previousElementSibling === dragging) return;
-        if (grid.contains(card)) grid.insertBefore(dragging, card);
+        grid.insertBefore(dragging, card);
       }
-    } else if (!card) {
-      // 落在网格空白处 → 追加到末尾
+    } else {
+      // 落在卡片之外（网格空白处、分类标题上、空分类占位）→ 追加到该分类末尾
       const emptyHint = grid.querySelector('.empty-cat');
       if (emptyHint) emptyHint.remove();
       if (grid.lastElementChild !== dragging) grid.appendChild(dragging);
@@ -713,15 +1131,16 @@
   app.addEventListener('drop', (e) => {
     if (!dragState) return;
     e.preventDefault();
+    dropHappened = true;
   });
 
   app.addEventListener('dragend', () => {
     if (!dragState) return;
 
     // 清理视觉状态
-    app.querySelectorAll('.card.dragging').forEach(el => el.classList.remove('dragging'));
+    app.querySelectorAll('.dragging').forEach(el => el.classList.remove('dragging'));
 
-    commitOrderFromDOM();
+    if (dropHappened) commitOrderFromDOM();   // 取消拖动（Esc / 落在无效区域）则丢弃中间态
     dragState = null;
 
     justDragged = true;
@@ -730,28 +1149,63 @@
     render();
   });
 
-  /** 按 DOM 中的实际顺序，把每个分类下的链接重新排列并保存 */
+  /** 把 DOM 里的实际顺序写回 data：分类顺序、分类内顺序、以及跨分类的归属 */
   function commitOrderFromDOM() {
+    const catOrder = [];
+    const linkOrder = {};
+
     app.querySelectorAll('.cat').forEach(sec => {
-      const cat = data.categories.find(c => c.id === sec.dataset.cat);
-      if (!cat) return;
-
-      const byId = new Map(cat.links.map(l => [l.id, l]));
-      const ordered = [];
-
+      const catId = sec.dataset.cat;
+      if (!catId) return;
+      catOrder.push(catId);
+      linkOrder[catId] = [];
       sec.querySelectorAll('.card').forEach(card => {
-        const id = card.dataset.link;
-        const link = byId.get(id);
-        if (link) { ordered.push(link); byId.delete(id); }
+        if (card.dataset.link) linkOrder[catId].push(card.dataset.link);
       });
-
-      // 理论上不会剩下，兜底保证不丢数据
-      byId.forEach(l => ordered.push(l));
-
-      cat.links = ordered;
     });
 
+    applyDropOrder(catOrder, linkOrder);
     save();
+  }
+
+  /**
+   * 纯逻辑：按给定顺序重排分类与链接。
+   *   catOrder  : 分类 id 的先后顺序
+   *   linkOrder : { 分类id: [链接id…] }，链接出现在哪个分类就归到哪个分类
+   * DOM 里没出现的链接（例如被搜索过滤）保持原分类与原顺序。
+   */
+  function applyDropOrder(catOrder, linkOrder) {
+    const linkById = new Map();
+    data.categories.forEach(c => c.links.forEach(l => linkById.set(l.id, l)));
+
+    // 1) 分类顺序（DOM 中缺失的分类按原顺序接在后面）
+    const catById = new Map(data.categories.map(c => [c.id, c]));
+    const ordered = [];
+    catOrder.forEach(id => { const c = catById.get(id); if (c) ordered.push(c); });
+    data.categories.forEach(c => { if (!ordered.includes(c)) ordered.push(c); });
+    data.categories = ordered;
+
+    // 2) 链接顺序与归属
+    const placed = new Set();
+    const seq = new Map(data.categories.map(c => [c.id, []]));
+
+    data.categories.forEach(cat => {
+      (linkOrder[cat.id] || []).forEach(id => {
+        if (!linkById.has(id) || placed.has(id)) return;
+        placed.add(id);
+        seq.get(cat.id).push(linkById.get(id));
+      });
+    });
+
+    // 兜底：DOM 里没出现的链接留在原分类
+    data.categories.forEach(cat => {
+      cat.links.forEach(l => {
+        if (!placed.has(l.id)) { placed.add(l.id); seq.get(cat.id).push(l); }
+      });
+    });
+
+    data.categories.forEach(cat => { cat.links = seq.get(cat.id); });
+    return data;
   }
 
   /* ==================== 事件委托 ==================== */
@@ -805,6 +1259,7 @@
     setTimeout(() => { fName.focus(); fName.select(); }, 60);
   }
   function closeModal() {
+    closePicker();
     modal.classList.remove('open');
     editCatId = null;
     editLinkId = null;
@@ -900,7 +1355,23 @@
   });
 
   $('cancelBtn').addEventListener('click', closeModal);
-  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+
+  /* 点遮罩空白处关闭弹窗。
+     必须「按下」和「松开」都发生在遮罩空白处才关：
+     拖动选中输入框里的文字时，鼠标在弹窗外松开，浏览器会把 click 派发到
+     两者的共同祖先（遮罩），只看 click 的 target 会导致误关闭。 */
+  let backdropDown = false;
+  function onModalMouseDown(e) {
+    backdropDown = e.target === modal;
+  }
+  function onModalMouseUp(e) {
+    const shouldClose = backdropDown && e.target === modal;
+    backdropDown = false;
+    if (shouldClose) closeModal();
+  }
+  modal.addEventListener('mousedown', onModalMouseDown);
+  modal.addEventListener('mouseup', onModalMouseUp);
+
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && modal.classList.contains('open')) closeModal();
   });
@@ -937,9 +1408,109 @@
     applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
 
-  /* ==================== 导出 / 导入 / 重置 ==================== */
+  /* ==================== 导出 / 导入 ====================
+     序列化排版与页面内置的默认列表（defaultData）完全一致：
+     分类各占一个对象块，每个网址压成一行，字段顺序固定 id → name → url，
+     可以直接用文本编辑器增删改，再导回页面。
+     解析时放宽：id 可省略、允许纯数组、允许 links/sites/items 等别名。
+  ==================================================== */
+  function toCanonical(src) {
+    const list = (src && Array.isArray(src.categories)) ? src.categories : [];
+    return {
+      categories: list.map(c => ({
+        id: String((c && c.id) || uid()),
+        name: String((c && c.name) || '未命名分类'),
+        links: (Array.isArray(c && c.links) ? c.links : []).map(l => ({
+          id: String((l && l.id) || uid()),
+          name: String((l && l.name) || '未命名'),
+          url: String((l && l.url) || '#')
+        }))
+      }))
+    };
+  }
+
+  function serializeData(src) {
+    const d = toCanonical(src);
+    const q = (s) => JSON.stringify(String(s));
+    const allLinks = d.categories.reduce((a, c) => a.concat(c.links), []);
+    const width = allLinks.length ? Math.max.apply(null, allLinks.map(l => textWidth(l.name))) : 0;
+    const out = ['{', '  "categories": ['];
+    d.categories.forEach((cat, ci) => {
+      out.push('    {');
+      out.push('      "id": ' + q(cat.id) + ',');
+      out.push('      "name": ' + q(cat.name) + ',');
+      if (!cat.links.length) {
+        out.push('      "links": []');
+      } else {
+        out.push('      "links": [');
+        cat.links.forEach((l, li) => {
+          const pad = ' '.repeat(1 + Math.max(0, width - textWidth(l.name)));
+          out.push('        { "id": ' + q(l.id) + ', "name": ' + q(l.name) + ',' + pad +
+            '"url": ' + q(l.url) + ' }' + (li === cat.links.length - 1 ? '' : ','));
+        });
+        out.push('      ]');
+      }
+      out.push('    }' + (ci === d.categories.length - 1 ? '' : ','));
+    });
+    out.push('  ]');
+    out.push('}');
+    return out.join('\n') + '\n';
+  }
+
+  function fromLoose(raw) {
+    let cats = null;
+    if (Array.isArray(raw)) {
+      if (!raw.length) {
+        cats = [];
+      } else {
+        const looksLikeCats = raw.some(x => x && (Array.isArray(x.links) || Array.isArray(x.sites) || Array.isArray(x.items)));
+        cats = looksLikeCats ? raw : [{ name: '未分类', links: raw }];
+      }
+    } else if (raw && typeof raw === 'object') {
+      cats = raw.categories || raw.cats || raw.data || null;
+      if (cats && !Array.isArray(cats) && Array.isArray(cats.categories)) cats = cats.categories;
+    }
+    if (!Array.isArray(cats)) {
+      throw new Error('找不到 categories 数组（顶层应为 { "categories": [ … ] }）');
+    }
+    const out = { categories: [] };
+    cats.forEach(c => {
+      if (!c || typeof c !== 'object') return;
+      const rawLinks = Array.isArray(c.links) ? c.links
+        : Array.isArray(c.sites) ? c.sites
+        : Array.isArray(c.items) ? c.items : [];
+      const links = rawLinks.map(l => {
+        if (typeof l === 'string') return { name: l, url: l };
+        return {
+          id: l && l.id,
+          name: (l && (l.name || l.title)) || '',
+          url: (l && (l.url || l.href)) || ''
+        };
+      }).filter(l => l.name || (l.url && l.url !== '#'));
+      out.categories.push({ id: c.id, name: c.name, links: links });
+    });
+    return out;
+  }
+
+  function parseImport(text) {
+    let raw;
+    try {
+      raw = JSON.parse(String(text).replace(/^\uFEFF/, ''));
+    } catch (err) {
+      throw new Error('不是有效的 JSON（' + err.message + '）');
+    }
+    return normalize(fromLoose(raw));
+  }
+
+  // 只在有分类时才允许导入，避免误导入空文件把数据清空
+  function importChecked(rawText) {
+    const parsed = parseImport(rawText);
+    if (!parsed.categories.length) throw new Error('文件里没有任何分类');
+    return parsed;
+  }
+
   $('exportBtn').addEventListener('click', () => {
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const blob = new Blob([serializeData(data)], { type: 'application/json;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = '网址大全-' + new Date().toISOString().slice(0, 10) + '.json';
@@ -957,11 +1528,11 @@
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        const parsed = normalize(JSON.parse(reader.result));
-        if (!parsed) throw new Error('文件格式不正确');
+        const parsed = importChecked(reader.result);
+        const count = parsed.categories.reduce((s, c) => s + c.links.length, 0);
         data = parsed;
         save(); render();
-        alert('导入成功！');
+        alert('导入成功：' + parsed.categories.length + ' 个分类，' + count + ' 个网址');
       } catch (err) {
         alert('导入失败：' + err.message);
       }
