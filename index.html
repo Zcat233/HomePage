@@ -588,69 +588,76 @@
     return PALETTE[h % PALETTE.length];
   }
 
-  /* ==================== 默认数据 ====================
-     排版与「导出」生成的 JSON 完全一致：一条网址一行，方便手工增删改。
-  ==================================================== */
   function defaultData() {
     return {
-      categories: [
-        {
-          id: "74tke0whpsk",
-          name: "ECNU",
-          links: [
-            { id: "wqxslghkqzt", name: "教育教学管理",         url: "https://byyt.ecnu.edu.cn/home/#/home" },
-            { id: "tl9sgbyxdua", name: "学校官网",             url: "https://www.ecnu.edu.cn/" },
-            { id: "y05reiplxr2", name: "朝星",                 url: "https://i.chaoxing.com/base" },
-            { id: "88yru25qvh6", name: "大夏学堂",             url: "https://elearning.ecnu.edu.cn/" },
-            { id: "bf7lr0vixki", name: "公共数据库",           url: "https://portal2023.ecnu.edu.cn/portal/home" },
-            { id: "cuvz3chxpbt", name: "学院官网",             url: "https://ieeic.ecnu.edu.cn/main.htm" },
-            { id: "6sord831m8h", name: "courses",              url: "https://courses.ecnu.edu.cn" },
-            { id: "3t922rjw695", name: "NewOJ",                url: "http://222.204.238.37" },
-            { id: "zoeu911356r", name: "学校AI用量看板",       url: "https://aiconsole.ecnu.edu.cn/#/usage-dashboard" }
-          ]
-        },
-        {
-          id: "6d392vd380w",
-          name: "收藏夹",
-          links: [
-            { id: "f39rxjo380w", name: "3Blue1Brown",          url: "https://www.3blue1brown.com/?topic=linear-algebra" },
-            { id: "0mqua4s7vkm", name: "Allen's Blog",         url: "https://blog.allenspace.de" },
-            { id: "cy6gshh87pm", name: "Hzy Blog",             url: "https://haiziyao.github.io" }
-          ]
-        },
-        {
-          id: "r368x2dzn70",
-          name: "工具",
-          links: [
-            { id: "ul488slzn70", name: "GeoGebra",             url: "https://www.geogebra.org/classic?lang=zh_CN" },
-            { id: "gl478m0084y", name: "DeepL",                url: "https://www.deepl.com/zh/translator" },
-            { id: "1597qre1txi", name: "Forms",                url: "https://forms.cloud.microsoft" },
-            { id: "f50csiy2cgb", name: "Gitee",                url: "https://gitee.com/zcat233" },
-            { id: "8140z8vrwjp", name: "图片压缩",             url: "https://docsmall.com/image-compress" },
-            { id: "4b4nqxyn8h8", name: "特殊字体",             url: "https://beizhedenglong.github.io/weird-fonts" },
-            { id: "u68e2a12bnz", name: "Carbon",               url: "https://carbon.now.sh/" },
-            { id: "w7br1nk3j5u", name: "色彩搭配",             url: "https://www.canva.cn/colors/color-wheel/" },
-            { id: "bboug52qck9", name: "网易云外链",           url: "https://www.rainlain.com/index.php/2025/08/12/4060/" },
-            { id: "gt3jn92525u", name: "AREALME",              url: "https://www.arealme.com/reaction-test/cn/" },
-            { id: "3qkatgrm9lt", name: "Bing Wallpaper",       url: "https://bing.wdbyte.com/" },
-            { id: "aytr0orgoqy", name: "3D Model",             url: "https://www.cgtrader.com/3d-models/architectural?free=1" },
-            { id: "ip2nfp2tvf4", name: "New API",              url: "https://ai.sadidc.com/console/topup" },
-            { id: "nhyfkj12bnz", name: "图标大全",             url: "https://www.iconfont.cn/" },
-            { id: "j777mp2tvf4", name: "高德地图",             url: "https://ditu.amap.com/ssr/search" }
-          ]
-        },
-        {
-          id: "lqhxfgk4ugz",
-          name: "Scratch",
-          links: [
-            { id: "hkizwt04ugz", name: "TurboWarp Packager",   url: "https://packager.turbowarp.org" },
-            { id: "qitx53858yz", name: "TruboWarp Unpackager", url: "https://turbowarp.github.io/unpackager/" },
-            { id: "31j94hx5lbx", name: "Scratch",              url: "https://scratch.mit.edu" },
-            { id: "5vjw0ss5uph", name: "40code",               url: "https://40code.com/#" },
-            { id: "4y0gp5p6eb7", name: "慧编程",               url: "https://mblock.makeblock.com/user#type=collect&collectProjects" }
-          ]
-        }
+      "categories": [
+    {
+      "id": "74tke0whpsk",
+      "name": "ECNU",
+      "links": [
+        { "id": "wqxslghkqzt", "name": "教育教学管理",         "url": "https://byyt.ecnu.edu.cn/home/#/home" },
+        { "id": "tl9sgbyxdua", "name": "学校官网",             "url": "https://www.ecnu.edu.cn/" },
+        { "id": "y05reiplxr2", "name": "朝星",                 "url": "https://i.chaoxing.com/base" },
+        { "id": "88yru25qvh6", "name": "大夏学堂",             "url": "https://elearning.ecnu.edu.cn/" },
+        { "id": "bf7lr0vixki", "name": "公共数据库",           "url": "https://portal2023.ecnu.edu.cn/portal/home" },
+        { "id": "cuvz3chxpbt", "name": "学院官网",             "url": "https://ieeic.ecnu.edu.cn/main.htm" },
+        { "id": "6sord831m8h", "name": "courses",              "url": "https://courses.ecnu.edu.cn" },
+        { "id": "3t922rjw695", "name": "NewOJ",                "url": "http://222.204.238.37" },
+        { "id": "zoeu911356r", "name": "学校AI用量看板",       "url": "https://aiconsole.ecnu.edu.cn/#/usage-dashboard" }
       ]
+    },
+    {
+      "id": "6d392vd380w",
+      "name": "收藏夹",
+      "links": [
+        { "id": "f39rxjo380w", "name": "3Blue1Brown",          "url": "https://www.3blue1brown.com/?topic=linear-algebra" },
+        { "id": "0mqua4s7vkm", "name": "Allen's Blog",         "url": "https://blog.allenspace.de" },
+        { "id": "cy6gshh87pm", "name": "Hzy Blog",             "url": "https://haiziyao.github.io" },
+        { "id": "50enhp3s7q2", "name": "Cubk",                 "url": "https://cubk.cn/" },
+        { "id": "pucoh5ct839", "name": "交大生存手册",         "url": "https://survivesjtu.gitbook.io/" }
+      ]
+    },
+    {
+      "id": "r368x2dzn70",
+      "name": "工具",
+      "links": [
+        { "id": "61mq2gxrox6", "name": "oopz",                 "url": "https://web.oopz.cn/?ch=oopzcn" },
+        { "id": "ul488slzn70", "name": "GeoGebra",             "url": "https://www.geogebra.org/classic?lang=zh_CN" },
+        { "id": "gl478m0084y", "name": "DeepL",                "url": "https://www.deepl.com/zh/translator" },
+        { "id": "1597qre1txi", "name": "Forms",                "url": "https://forms.cloud.microsoft" },
+        { "id": "f50csiy2cgb", "name": "Gitee",                "url": "https://gitee.com/zcat233" },
+        { "id": "8140z8vrwjp", "name": "图片压缩",             "url": "https://docsmall.com/image-compress" },
+        { "id": "4b4nqxyn8h8", "name": "特殊字体",             "url": "https://beizhedenglong.github.io/weird-fonts" },
+        { "id": "u68e2a12bnz", "name": "Carbon",               "url": "https://carbon.now.sh/" },
+        { "id": "w7br1nk3j5u", "name": "色彩搭配",             "url": "https://www.canva.cn/colors/color-wheel/" },
+        { "id": "bboug52qck9", "name": "网易云外链",           "url": "https://www.rainlain.com/index.php/2025/08/12/4060/" },
+        { "id": "gt3jn92525u", "name": "AREALME",              "url": "https://www.arealme.com/reaction-test/cn/" },
+        { "id": "j777mp2tvf4", "name": "高德地图",             "url": "https://ditu.amap.com/ssr/search" },
+        { "id": "ip2nfp2tvf4", "name": "New API",              "url": "https://ai.sadidc.com/console/topup" },
+        { "id": "dradnghqe5e", "name": "Synthid",              "url": "https://synthid.com/" }
+      ]
+    },
+    {
+      "id": "lqhxfgk4ugz",
+      "name": "Scratch",
+      "links": [
+        { "id": "hkizwt04ugz", "name": "TurboWarp Packager",   "url": "https://packager.turbowarp.org" },
+        { "id": "qitx53858yz", "name": "TruboWarp Unpackager", "url": "https://turbowarp.github.io/unpackager/" },
+        { "id": "31j94hx5lbx", "name": "Scratch",              "url": "https://scratch.mit.edu" },
+        { "id": "5vjw0ss5uph", "name": "40code",               "url": "https://40code.com/#" },
+        { "id": "4y0gp5p6eb7", "name": "慧编程",               "url": "https://mblock.makeblock.com/user#type=collect&collectProjects" }
+      ]
+    },
+    {
+      "id": "2eyyse2mw8y",
+      "name": "资源",
+      "links": [
+        { "id": "aytr0orgoqy", "name": "3D Model",             "url": "https://www.cgtrader.com/3d-models/architectural?free=1" },
+        { "id": "nhyfkj12bnz", "name": "图标大全",             "url": "https://www.iconfont.cn/" },
+        { "id": "3qkatgrm9lt", "name": "Bing Wallpaper",       "url": "https://bing.wdbyte.com/" }
+      ]
+    }
+  ]
     };
   }
 
@@ -1356,10 +1363,6 @@
 
   $('cancelBtn').addEventListener('click', closeModal);
 
-  /* 点遮罩空白处关闭弹窗。
-     必须「按下」和「松开」都发生在遮罩空白处才关：
-     拖动选中输入框里的文字时，鼠标在弹窗外松开，浏览器会把 click 派发到
-     两者的共同祖先（遮罩），只看 click 的 target 会导致误关闭。 */
   let backdropDown = false;
   function onModalMouseDown(e) {
     backdropDown = e.target === modal;
@@ -1408,12 +1411,6 @@
     applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
   });
 
-  /* ==================== 导出 / 导入 ====================
-     序列化排版与页面内置的默认列表（defaultData）完全一致：
-     分类各占一个对象块，每个网址压成一行，字段顺序固定 id → name → url，
-     可以直接用文本编辑器增删改，再导回页面。
-     解析时放宽：id 可省略、允许纯数组、允许 links/sites/items 等别名。
-  ==================================================== */
   function toCanonical(src) {
     const list = (src && Array.isArray(src.categories)) ? src.categories : [];
     return {
